@@ -163,35 +163,48 @@ challenge_table <- modeldata2 |>
   summarise(n = n(), .groups = "drop_last") |> 
   mutate(pct = n / sum(n))
 
-modeldata_hitter |> 
+c_tab <- modeldata_hitter |> 
   summarise(
+    type = "Hitter",
     n = n(),
-    yes = sum(challenge_hitter),
-    p_chal = yes/n,
-    no = n - yes,
+    c = sum(challenge_hitter),
+    p_chal = c/n,
+    no = n - c,
     s_true = sum(truth == "strike"),
     b_true = sum(truth == "ball"),
     q1 = sum(challenge_hitter & truth == "ball"),
     q2 = sum(challenge_hitter & truth == "strike"),
     q3 = sum(!challenge_hitter & truth == "ball"),
     q4 = sum(!challenge_hitter & truth == "strike"),
-    good_chal = q1/yes,
-    bad_chal = 1 - good_chal
+    good_chal = q1/n,
+    bad_chal = p_chal - good_chal
   ) |> 
-  select(n, yes, good_chal, bad_chal)
+  select(type, n, c, good_chal, bad_chal)
 
-modeldata_catcher |> 
+c_tab2 <- modeldata_catcher |> 
   summarise(
+    type = "Catcher",
     n = n(),
-    yes = sum(challenge_catcher),
-    no = n - yes,
+    c = sum(challenge_catcher),
+    p_chal = c/n,
+    no = n - c,
     s_true = sum(truth == "strike"),
     b_true = sum(truth == "ball"),
     q1 = sum(challenge_catcher & truth == "strike"),
     q2 = sum(challenge_catcher & truth == "ball"),
     q3 = sum(!challenge_catcher & truth == "strike"),
-    q4 = sum(!challenge_catcher & truth == "ball")
-  )
+    q4 = sum(!challenge_catcher & truth == "ball"),
+    good_chal = q1/n,
+    bad_chal = p_chal - good_chal
+  ) |> 
+  select(type, n, c, good_chal, bad_chal)
+
+all_challenges <- rbind(c_tab, c_tab2)
+
+## Good challenges
+gc_tab1 <- modeldata_hitter |> 
+  filter(miss_distance > 0) |> 
+  
 
 
 ## Looking at challenges
@@ -242,7 +255,7 @@ modeldata_hitter |>
 
 ### SPLINE STUFF
 # Looking at whether or not we need the splines at the degree they're at
-mod3_data <- modeldata_hitter |> filter(zone > 9)
+mod3_data <- modeldata_hitter |> filter(miss_dist > 0)
 
 mod3_data |> 
   mutate(bin = cut_number(miss_dist, 25)) |> 
@@ -251,7 +264,8 @@ mod3_data |>
   ggplot(aes(miss_dist, qlogis(p))) +
   geom_point() +
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed") +
-  labs(y = "Observed log-odds of challenge")
+  labs(x = "Miss Distance", y = "Observed log-odds of challenge",
+       title = "Miss Distance vs. Log-odds of a Good Challenge - Hitter")
 
 mod3_fits <- list(
   linear = glm(challenge_hitter ~ miss_dist + delta + scale(bat_score_diff) + challenges_remaining,
@@ -275,7 +289,8 @@ mod4_data |>
   ggplot(aes(miss_dist, qlogis(p))) +
   geom_point() +
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed") +
-  labs(y = "Observed log-odds of challenge")
+  labs(x = "Miss Distance", y = "Observed log-odds of challenge",
+       title = "Miss Distance vs. Log-odds of a Bad Challenge - Hitter")
 
 mod4_fits <- list(
   linear = glm(challenge_hitter ~ miss_dist + delta + scale(bat_score_diff) + challenges_remaining,
@@ -289,7 +304,7 @@ sapply(mod4_fits, BIC)
 # ns2 again
 
 # Catcher models
-mod5_data <- modeldata_catcher |> filter(zone %in% c(1:9))
+mod5_data <- modeldata_catcher |> filter(miss_dist <= 0)
 
 mod5_data |> 
   mutate(bin = cut_number(miss_dist, 25)) |> 
@@ -298,7 +313,8 @@ mod5_data |>
   ggplot(aes(miss_dist, qlogis(p))) +
   geom_point() +
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed") +
-  labs(y = "Observed log-odds of challenge")
+  labs(x = "Miss Distance", y = "Observed log-odds of challenge",
+       title = "Miss Distance vs. Log-odds of a Good Challenge - Catcher")
 
 mod5_fits <- list(
   linear = glm(challenge_catcher ~ miss_dist + delta + scale(bat_score_diff) + challenges_remaining,
@@ -310,7 +326,7 @@ for (k in 2:6) {
 
 sapply(mod5_fits, BIC) # The linear term wins out here.
 
-mod6_data <- modeldata_catcher |> filter(zone > 9)
+mod6_data <- modeldata_catcher |> filter(miss_dist > 0)
 
 mod6_data |> 
   mutate(bin = cut_number(miss_dist, 25)) |> 
@@ -319,7 +335,8 @@ mod6_data |>
   ggplot(aes(miss_dist, qlogis(p))) +
   geom_point() +
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed") +
-  labs(y = "Observed log-odds of challenge")
+  labs(x = "Miss Distance", y = "Observed log-odds of challenge",
+       title = "Miss Distance vs. Log-odds of a Bad Challenge - Catcher")
 
 mod6_fits <- list(
   linear = glm(challenge_catcher ~ miss_dist + delta + scale(bat_score_diff) + challenges_remaining,

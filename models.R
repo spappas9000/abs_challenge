@@ -156,12 +156,6 @@ mod14_good_challenge_hitter_war <- read_rds("./models/mod14_good_challenge_hitte
 # saveRDS(mod15_good_challenge_hitter_bwar, "./models/mod15_good_challenge_hitter_bwar.RDS")
 mod15_good_challenge_hitter_bwar <- read_rds("./models/mod15_good_challenge_hitter_bwar.RDS")
 
-AIC(mod11_good_challenge_hitter, mod12_good_challenge_hitter_sal, mod13_good_challenge_hitter_serv,
-    mod14_good_challenge_hitter_war, mod15_good_challenge_hitter_bwar)
-
-BIC(mod11_good_challenge_hitter, mod12_good_challenge_hitter_sal, mod13_good_challenge_hitter_serv,
-    mod14_good_challenge_hitter_war, mod15_good_challenge_hitter_bwar)
-
 # ------------- Bad Challenge - Hitter -----------------------------------------
 
 # mod16_bad_challenge_hitter <- glmer(
@@ -226,12 +220,6 @@ mod19_bad_challenge_hitter_war <- read_rds("./models/mod19_bad_challenge_hitter_
 # saveRDS(mod20_bad_challenge_hitter_bwar, "./models/mod20_bad_challenge_hitter_bwar.RDS")
 mod20_bad_challenge_hitter_bwar <- read_rds("./models/mod20_bad_challenge_hitter_bwar.RDS")
 
-AIC(mod16_bad_challenge_hitter, mod17_bad_challenge_hitter_sal, mod18_bad_challenge_hitter_serv,
-    mod19_bad_challenge_hitter_war, mod20_bad_challenge_hitter_bwar)
-
-BIC(mod16_bad_challenge_hitter, mod17_bad_challenge_hitter_sal, mod18_bad_challenge_hitter_serv,
-    mod19_bad_challenge_hitter_war, mod20_bad_challenge_hitter_bwar)
-
 # ------------- Good Challenge - Catcher ---------------------------------------
 
 # mod21_good_challenge_catcher <- glmer(
@@ -284,18 +272,12 @@ mod24_good_challenge_catcher_war <- read_rds("./models/mod24_good_challenge_catc
 # saveRDS(mod25_good_challenge_catcher_fwar, "./models/mod25_good_challenge_catcher_fwar.RDS")
 mod25_good_challenge_catcher_fwar <- read_rds("./models/mod25_good_challenge_catcher_fwar.RDS")
 
-AIC(mod21_good_challenge_catcher, mod22_good_challenge_catcher_sal, mod23_good_challenge_catcher_serv,
-    mod24_good_challenge_catcher_war, mod25_good_challenge_catcher_fwar)
-
-BIC(mod21_good_challenge_catcher, mod22_good_challenge_catcher_sal, mod23_good_challenge_catcher_serv,
-    mod24_good_challenge_catcher_war, mod25_good_challenge_catcher_fwar)
-
 # ------------- Bad Challenge - Catcher ----------------------------------------
 
 # mod26_bad_challenge_catcher <- glmer(
-#   challenge_catcher ~ miss_dist + miss_dir + delta + scale(bat_score_diff)*challenges_remaining + 
+#   challenge_catcher ~ miss_dist + miss_dir + delta + scale(bat_score_diff)*challenges_remaining +
 #     (1|batter) + (1|pitcher) + (1|fielder_2),
-#   data = modeldata_catcher |> filter(zone > 9),
+#   data = modeldata_catcher |> filter(miss_dist > 0),
 #   family = "binomial",
 #   control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))
 # )
@@ -303,7 +285,7 @@ BIC(mod21_good_challenge_catcher, mod22_good_challenge_catcher_sal, mod23_good_c
 mod26_bad_challenge_catcher <- read_rds("./models/mod26_bad_challenge_catcher.RDS")
 
 # mod27_bad_challenge_catcher_sal <- glmer(
-#   challenge_catcher ~ miss_dist + miss_dir + delta + scale(bat_score_diff)*challenges_remaining + 
+#   challenge_catcher ~ miss_dist + miss_dir + delta + scale(bat_score_diff)*challenges_remaining +
 #     scale(log(salary)) + (1|batter) + (1|pitcher) + (1|fielder_2),
 #   data = modeldata_catcher |> filter(miss_dist > 0),
 #   family = "binomial",
@@ -313,7 +295,7 @@ mod26_bad_challenge_catcher <- read_rds("./models/mod26_bad_challenge_catcher.RD
 mod27_bad_challenge_catcher_sal <- read_rds("./models/mod27_bad_challenge_catcher_sal.RDS")
 
 # mod28_bad_challenge_catcher_serv <- glmer(
-#   challenge_catcher ~ miss_dist + miss_dir + delta + scale(bat_score_diff)*challenges_remaining + 
+#   challenge_catcher ~ miss_dist + miss_dir + delta + scale(bat_score_diff)*challenges_remaining +
 #     scale(service_time) + (1|batter) + (1|pitcher) + (1|fielder_2),
 #   data = modeldata_catcher |> filter(miss_dist > 0),
 #   family = "binomial",
@@ -341,9 +323,3 @@ mod29_bad_challenge_catcher_war <- read_rds("./models/mod29_bad_challenge_catche
 # )
 # saveRDS(mod30_bad_challenge_catcher_fwar, "./models/mod30_bad_challenge_catcher_fwar.RDS")
 mod30_bad_challenge_catcher_fwar <- read_rds("./models/mod30_bad_challenge_catcher_fwar.RDS")
-
-AIC(mod26_bad_challenge_catcher, mod27_bad_challenge_catcher_sal, mod28_bad_challenge_catcher_serv,
-    mod29_bad_challenge_catcher_war, mod30_bad_challenge_catcher_fwar)
-
-BIC(mod26_bad_challenge_catcher, mod27_bad_challenge_catcher_sal, mod28_bad_challenge_catcher_serv,
-    mod29_bad_challenge_catcher_war, mod30_bad_challenge_catcher_fwar)

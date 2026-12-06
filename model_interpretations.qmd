@@ -1,7 +1,12 @@
 ---
 title: "model_interpretations"
-format: html
+format: pdf
 ---
+
+```{r}
+library(lme4)
+library(tidyverse)
+```
 
 ## Model Interpretations
 
@@ -16,31 +21,78 @@ $P(\text{Challenge} = 1 | \text{Call} =  1, \text{Truth} = 0)$
 ### Base Model
 
 ```{r}
+mod11_good_challenge_hitter <- read_rds("./models/mod11_good_challenge_hitter.RDS")
 summary(mod11_good_challenge_hitter)
+```
+
+```{r}
+good_challenge_data <- modeldata_hitter |> filter(miss_dist > 0)
+plogis(fixef(mod11_good_challenge_hitter)["(Intercept)"])
+exp(fixef(mod11_good_challenge_hitter)["delta"])
+exp(fixef(mod11_good_challenge_hitter)["miss_dirdown_in"])
+exp(fixef(mod11_good_challenge_hitter)["miss_dirinside"])
+exp(fixef(mod11_good_challenge_hitter)["miss_diroutside"])
+exp(fixef(mod11_good_challenge_hitter)["miss_dirup"])
+sd(good_challenge_data$bat_score_diff)
 ```
 
 ### Salary Model
 
 ```{r}
+mod12_good_challenge_hitter_sal <- read_rds("./models/mod12_good_challenge_hitter_sal.RDS")
 summary(mod12_good_challenge_hitter_sal)
+```
+
+```{r}
+plogis(fixef(mod12_good_challenge_hitter_sal)["(Intercept)"])
+exp(fixef(mod12_good_challenge_hitter_sal)["delta"])
 ```
 
 ### Service Time Model
 
 ```{r}
+mod13_good_challenge_hitter_serv <- read_rds("./models/mod13_good_challenge_hitter_serv.RDS")
 summary(mod13_good_challenge_hitter_serv)
+```
+
+```{r}
+plogis(fixef(mod13_good_challenge_hitter_serv)["(Intercept)"])
+exp(fixef(mod13_good_challenge_hitter_serv)["delta"])
 ```
 
 ### Cumulative WAR Model
 
 ```{r}
+mod14_good_challenge_hitter_war <- read_rds("./models/mod14_good_challenge_hitter_war.RDS")
 summary(mod14_good_challenge_hitter_war)
+```
+
+```{r}
+plogis(fixef(mod14_good_challenge_hitter_war)["(Intercept)"])
+exp(fixef(mod14_good_challenge_hitter_war)["delta"])
 ```
 
 ### Cumulative Offensive WAR Model
 
 ```{r}
+mod15_good_challenge_hitter_bwar <- read_rds("./models/mod15_good_challenge_hitter_bwar.RDS")
 summary(mod15_good_challenge_hitter_bwar)
+```
+
+```{r}
+plogis(fixef(mod15_good_challenge_hitter_bwar)["(Intercept)"])
+```
+
+### AIC/BIC
+
+```{r, eval=FALSE}
+round(AIC(mod11_good_challenge_hitter, mod12_good_challenge_hitter_sal, 
+          mod13_good_challenge_hitter_serv, mod14_good_challenge_hitter_war, 
+          mod15_good_challenge_hitter_bwar), 3)
+
+round(BIC(mod11_good_challenge_hitter, mod12_good_challenge_hitter_sal, 
+          mod13_good_challenge_hitter_serv, mod14_good_challenge_hitter_war, 
+          mod15_good_challenge_hitter_bwar), 3)
 ```
 
 ## Bad Challenge - Hitter
@@ -50,31 +102,61 @@ $P(\text{Challenge} = 1 | \text{Call} =  1, \text{Truth} = 1)$
 ### Base Model
 
 ```{r}
+mod16_bad_challenge_hitter <- read_rds("./models/mod16_bad_challenge_hitter.RDS")
 summary(mod16_bad_challenge_hitter)
+```
+
+```{r}
+plogis(fixef(mod16_bad_challenge_hitter)["(Intercept)"])
 ```
 
 ### Salary Model
 
 ```{r}
+mod17_bad_challenge_hitter_sal <- read_rds("./models/mod17_bad_challenge_hitter_sal.RDS")
 summary(mod17_bad_challenge_hitter_sal)
+```
+
+```{r}
+plogis(fixef(mod17_bad_challenge_hitter_sal)["(Intercept)"])
 ```
 
 ### Service Time Model
 
 ```{r}
+mod18_bad_challenge_hitter_serv <- read_rds("./models/mod18_bad_challenge_hitter_serv.RDS")
 summary(mod18_bad_challenge_hitter_serv)
+```
+
+```{r}
+plogis(fixef(mod18_bad_challenge_hitter_serv)["(Intercept)"])
+exp(fixef(mod18_bad_challenge_hitter_serv)["delta"])
 ```
 
 ### Cumulative WAR Model
 
 ```{r}
+mod19_bad_challenge_hitter_war <- read_rds("./models/mod19_bad_challenge_hitter_war.RDS")
 summary(mod19_bad_challenge_hitter_war)
 ```
 
 ### Cumulative Offensive WAR Model
 
 ```{r}
+mod20_bad_challenge_hitter_bwar <- read_rds("./models/mod20_bad_challenge_hitter_bwar.RDS")
 summary(mod20_bad_challenge_hitter_bwar)
+```
+
+### AIC/BIC
+
+```{r}
+round(AIC(mod16_bad_challenge_hitter, mod17_bad_challenge_hitter_sal, 
+          mod18_bad_challenge_hitter_serv,
+          mod19_bad_challenge_hitter_war, mod20_bad_challenge_hitter_bwar), 3)
+
+round(BIC(mod16_bad_challenge_hitter, mod17_bad_challenge_hitter_sal, 
+          mod18_bad_challenge_hitter_serv,
+          mod19_bad_challenge_hitter_war, mod20_bad_challenge_hitter_bwar), 3)
 ```
 
 ## Good Challenge - Catcher
@@ -84,31 +166,48 @@ $P(\text{Challenge} = 1 | \text{Call} =  0, \text{Truth} = 1)$
 ### Base Model
 
 ```{r}
+mod21_good_challenge_catcher <- read_rds("./models/mod21_good_challenge_catcher.RDS")
 summary(mod21_good_challenge_catcher)
 ```
 
 ### Salary Model
 
 ```{r}
+mod22_good_challenge_catcher_sal <- read_rds("./models/mod22_good_challenge_catcher_sal.RDS")
 summary(mod22_good_challenge_catcher_sal)
 ```
 
 ### Service Time Model
 
 ```{r}
+mod23_good_challenge_catcher_serv <- read_rds("./models/mod23_good_challenge_catcher_serv.RDS")
 summary(mod23_good_challenge_catcher_serv)
 ```
 
 ### Cumulative WAR Model
 
 ```{r}
+mod24_good_challenge_catcher_war <- read_rds("./models/mod24_good_challenge_catcher_war.RDS")
 summary(mod24_good_challenge_catcher_war)
 ```
 
 ### Cumulative Defensive WAR Model
 
 ```{r}
+mod25_good_challenge_catcher_fwar <- read_rds("./models/mod25_good_challenge_catcher_fwar.RDS")
 summary(mod25_good_challenge_catcher_fwar)
+```
+
+### AIC/BIC
+
+```{r}
+round(AIC(mod21_good_challenge_catcher, mod22_good_challenge_catcher_sal, 
+          mod23_good_challenge_catcher_serv,
+          mod24_good_challenge_catcher_war, mod25_good_challenge_catcher_fwar), 3)
+
+round(BIC(mod21_good_challenge_catcher, mod22_good_challenge_catcher_sal, 
+          mod23_good_challenge_catcher_serv,
+          mod24_good_challenge_catcher_war, mod25_good_challenge_catcher_fwar), 3)
 ```
 
 ## Bad Challenge - Catcher
@@ -118,29 +217,53 @@ $P(\text{Challenge} = 1 | \text{Call} =  0, \text{Truth} = 0)$
 ### Base Model
 
 ```{r}
+mod26_bad_challenge_catcher <- read_rds("./models/mod26_bad_challenge_catcher.RDS")
 summary(mod26_bad_challenge_catcher)
 ```
 
 ### Salary Model
 
 ```{r}
+mod27_bad_challenge_catcher_sal <- read_rds("./models/mod27_bad_challenge_catcher_sal.RDS")
 summary(mod27_bad_challenge_catcher_sal)
 ```
 
 ### Service Time Model
 
 ```{r}
+mod28_bad_challenge_catcher_serv <- read_rds("./models/mod28_bad_challenge_catcher_serv.RDS")
 summary(mod28_bad_challenge_catcher_serv)
 ```
 
 ### Cumulative WAR Model
 
 ```{r}
+mod29_bad_challenge_catcher_war <- read_rds("./models/mod29_bad_challenge_catcher_war.RDS")
 summary(mod29_bad_challenge_catcher_war)
 ```
 
 ### Cumulative Defensive WAR Model
 
 ```{r}
+mod30_bad_challenge_catcher_fwar <- read_rds("./models/mod30_bad_challenge_catcher_fwar.RDS")
 summary(mod30_bad_challenge_catcher_fwar)
 ```
+
+### AIC/BIC
+
+```{r}
+round(AIC(mod26_bad_challenge_catcher, mod27_bad_challenge_catcher_sal, 
+          mod28_bad_challenge_catcher_serv, mod29_bad_challenge_catcher_war, 
+          mod30_bad_challenge_catcher_fwar), 3)
+
+round(BIC(mod26_bad_challenge_catcher, mod27_bad_challenge_catcher_sal, 
+          mod28_bad_challenge_catcher_serv, mod29_bad_challenge_catcher_war, 
+          mod30_bad_challenge_catcher_fwar), 3)
+```
+
+|              | **Opportunities** | **Challenges** | **Prop** | **Good** | **Bad** |
+|----------|:-------------:|:----------:|:-------:|:-------------:|:-----------:|
+| **Hitters**  |      112306       |      3154      |  0.028   |  0.013   |  0.015  |
+| **Catchers** |      193466       |      3577      |  0.018   |  0.011   |  0.007  |
+
+Among all pitches
