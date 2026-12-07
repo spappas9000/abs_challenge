@@ -6,7 +6,25 @@ format: pdf
 ```{r}
 library(lme4)
 library(tidyverse)
+source("data.R")
+library(modelsummary)
 ```
+
+## Observed Data tables
+
+|              | **Opportunities** | **Challenges** | **Prop** | **Good** | **Bad** |
+|---------|:------------:|:----------:|:-------:|:-------------:|:--------------:|
+| **Hitters**  |      112306       |      3154      |  0.028   |  0.013   |  0.015  |
+| **Catchers** |      193466       |      3577      |  0.018   |  0.011   |  0.007  |
+
+: Among all pitches
+
+|                          |  **N**  | **Challenged** | **Challenge %** |
+|--------------------------|:-------:|:--------------:|:---------------:|
+| **Should - Hitter**      | 11,818  |     1,520      |      12.9%      |
+| **Should Not - Hitter**  | 100,488 |     1,634      |      1.6%       |
+| **Should - Catcher**     |  9,761  |     2,109      |      21.6%      |
+| **Should Not - Catcher** | 183,705 |     1,468      |      0.8%       |
 
 ## Model Interpretations
 
@@ -26,14 +44,26 @@ summary(mod11_good_challenge_hitter)
 ```
 
 ```{r}
-good_challenge_data <- modeldata_hitter |> filter(miss_dist > 0)
-plogis(fixef(mod11_good_challenge_hitter)["(Intercept)"])
-exp(fixef(mod11_good_challenge_hitter)["delta"])
-exp(fixef(mod11_good_challenge_hitter)["miss_dirdown_in"])
-exp(fixef(mod11_good_challenge_hitter)["miss_dirinside"])
-exp(fixef(mod11_good_challenge_hitter)["miss_diroutside"])
-exp(fixef(mod11_good_challenge_hitter)["miss_dirup"])
-sd(good_challenge_data$bat_score_diff)
+# plotting the spline for interpretability
+mod11_data <- modeldata_hitter |> filter(miss_dist > 0)
+
+mod11_grid <- data.frame(miss_dist = seq(min(mod11_data$miss_dist), 
+                                         max(mod11_data$miss_dist), 
+                                         length.out = 200),
+                         miss_dir = "down",
+                         delta = mean(mod11_data$delta),
+                         bat_score_diff = 0,
+                         challenges_remaining = 2)
+
+mod11_grid$prob <- predict(mod11_good_challenge_hitter, newdata = mod11_grid, re.form = NA,
+                           type = "response")
+
+mod11_grid |> 
+  ggplot(aes(x = miss_dist*12, y = prob)) + 
+  geom_line() +
+  labs(x = "Miss Distance (in)", y = "Good Challenge Probability",
+       title = "Probability of a Good Challenge - Hitter",
+       subtitle = "Miss down, average Delta, Tie Game, 2 Challenges Left")
 ```
 
 ### Salary Model
@@ -41,11 +71,6 @@ sd(good_challenge_data$bat_score_diff)
 ```{r}
 mod12_good_challenge_hitter_sal <- read_rds("./models/mod12_good_challenge_hitter_sal.RDS")
 summary(mod12_good_challenge_hitter_sal)
-```
-
-```{r}
-plogis(fixef(mod12_good_challenge_hitter_sal)["(Intercept)"])
-exp(fixef(mod12_good_challenge_hitter_sal)["delta"])
 ```
 
 ### Service Time Model
@@ -56,8 +81,12 @@ summary(mod13_good_challenge_hitter_serv)
 ```
 
 ```{r}
-plogis(fixef(mod13_good_challenge_hitter_serv)["(Intercept)"])
-exp(fixef(mod13_good_challenge_hitter_serv)["delta"])
+# SD for odds ratio
+sd(modeldata_hitter$service_time)
+# CI for seniority odds ratio
+confint(mod13_good_challenge_hitter_serv, parm = "scale(service_time)", method = "Wald")
+exp(0.0538)
+exp(0.2439)
 ```
 
 ### Cumulative WAR Model
@@ -67,11 +96,6 @@ mod14_good_challenge_hitter_war <- read_rds("./models/mod14_good_challenge_hitte
 summary(mod14_good_challenge_hitter_war)
 ```
 
-```{r}
-plogis(fixef(mod14_good_challenge_hitter_war)["(Intercept)"])
-exp(fixef(mod14_good_challenge_hitter_war)["delta"])
-```
-
 ### Cumulative Offensive WAR Model
 
 ```{r}
@@ -79,20 +103,23 @@ mod15_good_challenge_hitter_bwar <- read_rds("./models/mod15_good_challenge_hitt
 summary(mod15_good_challenge_hitter_bwar)
 ```
 
+### Model Summary
+
 ```{r}
-plogis(fixef(mod15_good_challenge_hitter_bwar)["(Intercept)"])
-```
+goodhit_models <- list(
+  "Model 1 (Base)" = mod11_good_challenge_hitter,
+  "Model 2 (Salary)" = mod12_good_challenge_hitter_sal,
+  "Model 3 (Service)" = mod13_good_challenge_hitter_serv,
+  "Model 4 (Cumul. WAR)" = mod14_good_challenge_hitter_war,
+  "Model 5 (Offens. WAR)" = mod15_good_challenge_hitter_bwar
+)
 
-### AIC/BIC
-
-```{r, eval=FALSE}
-round(AIC(mod11_good_challenge_hitter, mod12_good_challenge_hitter_sal, 
-          mod13_good_challenge_hitter_serv, mod14_good_challenge_hitter_war, 
-          mod15_good_challenge_hitter_bwar), 3)
-
-round(BIC(mod11_good_challenge_hitter, mod12_good_challenge_hitter_sal, 
-          mod13_good_challenge_hitter_serv, mod14_good_challenge_hitter_war, 
-          mod15_good_challenge_hitter_bwar), 3)
+modelsummary(goodhit_models, title = "Good Challenge - Hitter")
+# Model 1 random effects
+exp(0.373)
+exp(0.754)
+exp(0.294)
+exp(0.165)
 ```
 
 ## Bad Challenge - Hitter
@@ -107,7 +134,26 @@ summary(mod16_bad_challenge_hitter)
 ```
 
 ```{r}
-plogis(fixef(mod16_bad_challenge_hitter)["(Intercept)"])
+mod16_data <- modeldata_hitter |> filter(miss_dist <= 0)
+table(mod16_data$miss_dir)
+
+mod16_grid <- data.frame(miss_dist = seq(min(mod16_data$miss_dist), 
+                                         max(mod16_data$miss_dist), 
+                                         length.out = 200),
+                         miss_dir = "down",
+                         delta = mean(mod16_data$delta),
+                         bat_score_diff = 0,
+                         challenges_remaining = 2)
+
+mod16_grid$prob <- predict(mod16_bad_challenge_hitter, newdata = mod16_grid, re.form = NA,
+                           type = "response")
+
+mod16_grid |> 
+  ggplot(aes(x = -miss_dist*12, y = prob)) + 
+  geom_line() +
+  labs(x = "Distance in Zone (in)", y = "Bad Challenge Probability",
+       title = "Probability of a Bad Challenge - Hitter",
+       subtitle = "Bottom zone, average Delta, Tie Game, 2 Challenges Left")
 ```
 
 ### Salary Model
@@ -115,10 +161,6 @@ plogis(fixef(mod16_bad_challenge_hitter)["(Intercept)"])
 ```{r}
 mod17_bad_challenge_hitter_sal <- read_rds("./models/mod17_bad_challenge_hitter_sal.RDS")
 summary(mod17_bad_challenge_hitter_sal)
-```
-
-```{r}
-plogis(fixef(mod17_bad_challenge_hitter_sal)["(Intercept)"])
 ```
 
 ### Service Time Model
@@ -129,8 +171,10 @@ summary(mod18_bad_challenge_hitter_serv)
 ```
 
 ```{r}
-plogis(fixef(mod18_bad_challenge_hitter_serv)["(Intercept)"])
-exp(fixef(mod18_bad_challenge_hitter_serv)["delta"])
+sd(modeldata_hitter$service_time)
+confint(mod18_bad_challenge_hitter_serv, parm = "scale(service_time)", method = "Wald")
+exp(0.009950242)
+exp(0.1700611)
 ```
 
 ### Cumulative WAR Model
@@ -147,16 +191,20 @@ mod20_bad_challenge_hitter_bwar <- read_rds("./models/mod20_bad_challenge_hitter
 summary(mod20_bad_challenge_hitter_bwar)
 ```
 
-### AIC/BIC
+### Model summary
 
 ```{r}
-round(AIC(mod16_bad_challenge_hitter, mod17_bad_challenge_hitter_sal, 
-          mod18_bad_challenge_hitter_serv,
-          mod19_bad_challenge_hitter_war, mod20_bad_challenge_hitter_bwar), 3)
-
-round(BIC(mod16_bad_challenge_hitter, mod17_bad_challenge_hitter_sal, 
-          mod18_bad_challenge_hitter_serv,
-          mod19_bad_challenge_hitter_war, mod20_bad_challenge_hitter_bwar), 3)
+badhit_models <- list(
+  "Model 1 (Base)" = mod16_bad_challenge_hitter,
+  "Model 2 (Salary)" = mod17_bad_challenge_hitter_sal,
+  "Model 3 (Service)" = mod18_bad_challenge_hitter_serv,
+  "Model 4 (Cumul. WAR)" = mod19_bad_challenge_hitter_war,
+  "Model 5 (Offens. WAR)" = mod20_bad_challenge_hitter_bwar
+)
+modelsummary(badhit_models, title = "Bad Challenge - Hitter")
+exp(0.403) # pitcher
+exp(0.639) # hitter
+exp(0.291) # catcher
 ```
 
 ## Good Challenge - Catcher
@@ -168,6 +216,29 @@ $P(\text{Challenge} = 1 | \text{Call} =  0, \text{Truth} = 1)$
 ```{r}
 mod21_good_challenge_catcher <- read_rds("./models/mod21_good_challenge_catcher.RDS")
 summary(mod21_good_challenge_catcher)
+```
+
+```{r}
+mod21_data <- modeldata_catcher |> filter(miss_dist <= 0)
+table(mod21_data$miss_dir)
+
+mod21_grid <- data.frame(miss_dist = seq(min(mod21_data$miss_dist), 
+                                         max(mod21_data$miss_dist), 
+                                         length.out = 200),
+                         miss_dir = "down",
+                         delta = mean(mod21_data$delta),
+                         bat_score_diff = 0,
+                         challenges_remaining = 2)
+
+mod21_grid$prob <- predict(mod21_good_challenge_catcher, newdata = mod21_grid, re.form = NA,
+                           type = "response")
+
+mod21_grid |> 
+  ggplot(aes(x = -miss_dist*12, y = prob)) + 
+  geom_line() +
+  labs(x = "Distance in Zone (in)", y = "Good Challenge Probability",
+       title = "Probability of a Good Challenge - Catcher",
+       subtitle = "Bottom zone, average Delta, Tie Game, 2 Challenges Left")
 ```
 
 ### Salary Model
@@ -210,6 +281,20 @@ round(BIC(mod21_good_challenge_catcher, mod22_good_challenge_catcher_sal,
           mod24_good_challenge_catcher_war, mod25_good_challenge_catcher_fwar), 3)
 ```
 
+```{r}
+goodcat_models <- list(
+  "Model 1 (Base)" = mod21_good_challenge_catcher,
+  "Model 2 (Salary)" = mod22_good_challenge_catcher_sal,
+  "Model 3 (Service)" = mod23_good_challenge_catcher_serv,
+  "Model 4 (Cumul. WAR)" = mod24_good_challenge_catcher_war,
+  "Model 5 (Defens. WAR)" = mod25_good_challenge_catcher_fwar
+)
+modelsummary(goodcat_models, title = "Good Challenge - Catcher")
+exp(0.364) # pitcher
+exp(0.197) # hitter
+exp(0.532) # catcher
+```
+
 ## Bad Challenge - Catcher
 
 $P(\text{Challenge} = 1 | \text{Call} =  0, \text{Truth} = 0)$
@@ -219,6 +304,29 @@ $P(\text{Challenge} = 1 | \text{Call} =  0, \text{Truth} = 0)$
 ```{r}
 mod26_bad_challenge_catcher <- read_rds("./models/mod26_bad_challenge_catcher.RDS")
 summary(mod26_bad_challenge_catcher)
+```
+
+```{r}
+mod26_data <- modeldata_catcher |> filter(miss_dist > 0)
+table(mod26_data$miss_dir)
+
+mod26_grid <- data.frame(miss_dist = seq(min(mod26_data$miss_dist), 
+                                         max(mod26_data$miss_dist), 
+                                         length.out = 200),
+                         miss_dir = "down",
+                         delta = mean(mod26_data$delta),
+                         bat_score_diff = 0,
+                         challenges_remaining = 2)
+
+mod26_grid$prob <- predict(mod26_bad_challenge_catcher, newdata = mod26_grid, re.form = NA,
+                           type = "response")
+
+mod26_grid |> 
+  ggplot(aes(x = miss_dist*12, y = prob)) + 
+  geom_line() +
+  labs(x = "Miss Distance (in)", y = "Bad Challenge Probability",
+       title = "Probability of a Bad Challenge - Catcher",
+       subtitle = "Miss down, average Delta, Tie Game, 2 Challenges Left")
 ```
 
 ### Salary Model
@@ -242,6 +350,14 @@ mod29_bad_challenge_catcher_war <- read_rds("./models/mod29_bad_challenge_catche
 summary(mod29_bad_challenge_catcher_war)
 ```
 
+```{r}
+# Odds ratios
+sd(modeldata_catcher$cumwar_career)
+confint(mod29_bad_challenge_catcher_war, parm = "scale(cumwar_career)", method = "Wald")
+exp(-0.2993623)
+exp(-0.02158996)
+```
+
 ### Cumulative Defensive WAR Model
 
 ```{r}
@@ -249,21 +365,19 @@ mod30_bad_challenge_catcher_fwar <- read_rds("./models/mod30_bad_challenge_catch
 summary(mod30_bad_challenge_catcher_fwar)
 ```
 
-### AIC/BIC
+### Model summary
 
 ```{r}
-round(AIC(mod26_bad_challenge_catcher, mod27_bad_challenge_catcher_sal, 
-          mod28_bad_challenge_catcher_serv, mod29_bad_challenge_catcher_war, 
-          mod30_bad_challenge_catcher_fwar), 3)
-
-round(BIC(mod26_bad_challenge_catcher, mod27_bad_challenge_catcher_sal, 
-          mod28_bad_challenge_catcher_serv, mod29_bad_challenge_catcher_war, 
-          mod30_bad_challenge_catcher_fwar), 3)
+badcat_models <- list(
+  "Model 1 (Base)" = mod26_bad_challenge_catcher,
+  "Model 2 (Salary)" = mod27_bad_challenge_catcher_sal,
+  "Model 3 (Service)" = mod28_bad_challenge_catcher_serv,
+  "Model 4 (Cumul. WAR)" = mod29_bad_challenge_catcher_war,
+  "Model 5 (Defens. WAR)" = mod30_bad_challenge_catcher_fwar
+)
+modelsummary(badcat_models,
+             title = "Bad Challenge - Catcher")
+exp(0.502) # pitcher
+exp(0.201) # batter
+exp(0.532) # 
 ```
-
-|              | **Opportunities** | **Challenges** | **Prop** | **Good** | **Bad** |
-|----------|:-------------:|:----------:|:-------:|:-------------:|:-----------:|
-| **Hitters**  |      112306       |      3154      |  0.028   |  0.013   |  0.015  |
-| **Catchers** |      193466       |      3577      |  0.018   |  0.011   |  0.007  |
-
-Among all pitches
